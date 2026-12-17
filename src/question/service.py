@@ -1,18 +1,18 @@
-"""Question bank CRUD service."""
-
-from __future__ import annotations
-
 from datetime import datetime, timezone
 
 from src.database import Database
 from src.question.model import Answer, Question
 
 
+def normalize_topic(topic):
+    return topic.strip().upper()
+
+
 class QuestionService:
-    def __init__(self, db: Database) -> None:
+    def __init__(self, db: Database):
         self.db = db
 
-    def add(self, question: Question, answers: list[Answer]) -> int:
+    def add(self, question: Question, answers):
         now = datetime.now(timezone.utc).isoformat()
         cur = self.db.execute(
             """
@@ -20,7 +20,7 @@ class QuestionService:
             VALUES (?, ?, ?, ?, ?, ?)
             """,
             (
-                question.topic,
+                normalize_topic(question.topic),
                 question.qtype,
                 question.difficulty,
                 question.points,
@@ -33,7 +33,7 @@ class QuestionService:
         self.db.commit()
         return int(question_id)
 
-    def update(self, question_id: int, question: Question, answers: list[Answer]) -> None:
+    def update(self, question_id, question: Question, answers):
         self.db.execute(
             """
             UPDATE question
@@ -41,7 +41,7 @@ class QuestionService:
             WHERE id = ?
             """,
             (
-                question.topic,
+                normalize_topic(question.topic),
                 question.qtype,
                 question.difficulty,
                 question.points,
@@ -53,17 +53,17 @@ class QuestionService:
         self._insert_answers(question_id, answers)
         self.db.commit()
 
-    def delete(self, question_id: int) -> None:
+    def delete(self, question_id):
         self.db.execute("DELETE FROM question WHERE id = ?", (question_id,))
         self.db.commit()
 
-    def get(self, question_id: int) -> Question | None:
+    def get(self, question_id):
         row = self.db.query("SELECT * FROM question WHERE id = ?", (question_id,))
         if not row:
             return None
         return self._row_to_question(row[0])
 
-    def get_answers(self, question_id: int) -> list[Answer]:
+    def get_answers(self, question_id):
         rows = self.db.query(
             """
             SELECT * FROM answer
@@ -74,16 +74,12 @@ class QuestionService:
         )
         return [self._row_to_answer(r) for r in rows]
 
-    def filter(
-        self,
-        topic: str | None = None,
-        difficulty: int | None = None,
-    ) -> list[Question]:
-        clauses: list[str] = []
-        params: list = []
+    def filter(self, topic=None, difficulty=None):
+        clauses = []
+        params = []
         if topic is not None:
             clauses.append("topic = ?")
-            params.append(topic)
+            params.append(normalize_topic(topic))
         if difficulty is not None:
             clauses.append("difficulty = ?")
             params.append(difficulty)
@@ -92,10 +88,9 @@ class QuestionService:
         if clauses:
             sql += " WHERE " + " AND ".join(clauses)
         sql += " ORDER BY id"
-
         return [self._row_to_question(r) for r in self.db.query(sql, params)]
 
-    def _insert_answers(self, question_id: int, answers: list[Answer]) -> None:
+    def _insert_answers(self, question_id, answers):
         for answer in answers:
             self.db.execute(
                 """
@@ -110,8 +105,7 @@ class QuestionService:
                 ),
             )
 
-    @staticmethod
-    def _row_to_question(row) -> Question:
+    def _row_to_question(self, row):
         return Question(
             id=row["id"],
             topic=row["topic"],
@@ -122,8 +116,7 @@ class QuestionService:
             created_at=row["created_at"],
         )
 
-    @staticmethod
-    def _row_to_answer(row) -> Answer:
+    def _row_to_answer(self, row):
         return Answer(
             id=row["id"],
             question_id=row["question_id"],

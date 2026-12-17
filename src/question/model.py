@@ -1,14 +1,10 @@
-"""Question and Answer data models."""
-
-from __future__ import annotations
-
 from dataclasses import dataclass
 
 
 @dataclass
 class Question:
     topic: str
-    qtype: str  # "open" | "closed"
+    qtype: str
     difficulty: int
     points: int
     question_text: str

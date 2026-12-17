@@ -1,19 +1,14 @@
-"""Quiz persistence service."""
-
-from __future__ import annotations
-
 from datetime import datetime, timezone
 
 from src.database import Database
-from src.question.model import Question
 from src.quiz.model import Quiz, QuizItem
 
 
 class QuizService:
-    def __init__(self, db: Database) -> None:
+    def __init__(self, db: Database):
         self.db = db
 
-    def save(self, title: str, group_label: str | None, questions: list[Question]) -> int:
+    def save(self, title, group_label, questions):
         now = datetime.now(timezone.utc).isoformat()
         cur = self.db.execute(
             """
@@ -23,7 +18,6 @@ class QuizService:
             (title, group_label, now),
         )
         quiz_id = int(cur.lastrowid)
-
         for position, question in enumerate(questions, start=1):
             if question.id is None:
                 raise ValueError("Question must have an id to be saved on a quiz")
@@ -34,17 +28,16 @@ class QuizService:
                 """,
                 (quiz_id, question.id, position),
             )
-
         self.db.commit()
         return quiz_id
 
-    def get(self, quiz_id: int) -> Quiz | None:
+    def get(self, quiz_id):
         rows = self.db.query("SELECT * FROM quiz WHERE id = ?", (quiz_id,))
         if not rows:
             return None
         return self._row_to_quiz(rows[0])
 
-    def get_items(self, quiz_id: int) -> list[QuizItem]:
+    def get_items(self, quiz_id):
         rows = self.db.query(
             """
             SELECT * FROM quiz_item
@@ -54,24 +47,19 @@ class QuizService:
             (quiz_id,),
         )
         return [
-            QuizItem(
-                quiz_id=r["quiz_id"],
-                question_id=r["question_id"],
-                position=r["position"],
-            )
+            QuizItem(quiz_id=r["quiz_id"], question_id=r["question_id"], position=r["position"])
             for r in rows
         ]
 
-    def list_all(self) -> list[Quiz]:
+    def list_all(self):
         rows = self.db.query("SELECT * FROM quiz ORDER BY id DESC")
         return [self._row_to_quiz(r) for r in rows]
 
-    def delete(self, quiz_id: int) -> None:
+    def delete(self, quiz_id):
         self.db.execute("DELETE FROM quiz WHERE id = ?", (quiz_id,))
         self.db.commit()
 
-    @staticmethod
-    def _row_to_quiz(row) -> Quiz:
+    def _row_to_quiz(self, row):
         return Quiz(
             id=row["id"],
             title=row["title"],

@@ -1,7 +1,3 @@
-"""SQLite connection helpers and schema setup."""
-
-from __future__ import annotations
-
 import sqlite3
 from pathlib import Path
 
@@ -64,7 +60,7 @@ CREATE TABLE IF NOT EXISTS result (
 
 
 class Database:
-    def __init__(self, path: str | Path | None = None) -> None:
+    def __init__(self, path=None):
         self.path = Path(path) if path else DEFAULT_DB_PATH
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.conn = sqlite3.connect(self.path)
@@ -72,15 +68,16 @@ class Database:
         self.conn.execute("PRAGMA foreign_keys = ON")
         self.init_schema()
 
-    def init_schema(self) -> None:
+    def init_schema(self):
         self.conn.executescript(SCHEMA_SQL)
+        self.conn.execute("UPDATE question SET topic = UPPER(TRIM(topic))")
         self.conn.commit()
 
-    def execute(self, sql: str, params: tuple | list = ()) -> sqlite3.Cursor:
+    def execute(self, sql, params=()):
         return self.conn.execute(sql, params)
 
-    def commit(self) -> None:
+    def commit(self):
         self.conn.commit()
 
-    def query(self, sql: str, params: tuple | list = ()) -> list[sqlite3.Row]:
+    def query(self, sql, params=()):
         return list(self.conn.execute(sql, params))

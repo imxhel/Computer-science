@@ -1,2 +1,3 @@
-# Project dependencies (e.g. GUI toolkit).
-# Will list packages needed to run the quiz-sheet generator.
+fpdf2>=2.7.0
+pymupdf>=1.24.0
+Pillow>=10.0.0
